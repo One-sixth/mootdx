@@ -27,20 +27,20 @@ mootdx = "mootdx.__main__:entry"
 
 
 [tool.poetry.dependencies]
-python = "^3.8"
-httpx = "^0.25.0"
-tenacity = "^8.1.0"
-tdxpy = "^0.2.5"
+python = "^3.11"
+httpx = "*"
+tenacity = "*"
+tdxpy = "*"
 tqdm = "*"
-prettytable = "^3.5.0"
-click = "^8.1.3"
-typing-extensions = "^4.5.0"
-mini-racer = "^0.12.0"
+prettytable = "*"
+click = "*"
+typing-extensions = "*"
+mini-racer = "*"
 
 [tool.poetry.group.test.dependencies]
 pytest-cov = "^4.0.0"
 freezegun = "^1.2.2"
-pytest = "^7.3.1"
+pytest = "*"
 
 [build-system]
 requires = ["poetry-core"]
