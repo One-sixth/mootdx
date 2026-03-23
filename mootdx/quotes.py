@@ -14,7 +14,7 @@ from tenacity import wait_random
 from tqdm import tqdm
 
 from mootdx import config
-from mootdx.consts import MARKET_SH
+from mootdx.consts import MARKET_SH, MARKET_BJ
 from mootdx.consts import MARKET_SZ
 from mootdx.consts import return_last_value
 from mootdx.exceptions import MootdxValidationException
@@ -84,7 +84,7 @@ class BaseQuotes(object):
         logger.debug(f'verbose => {self.verbose}')
 
     def __del__(self):
-        logger.debug('call __del__')
+        # logger.debug('call __del__')
         self.close()
 
     def reconnect(self):
@@ -93,7 +93,7 @@ class BaseQuotes(object):
             self.client.connect(*self.bestip)
 
     def close(self):
-        logger.debug('close')
+        # logger.debug('close')
         hasattr(self.client, 'close') and self.client.close()
 
     @property
@@ -225,7 +225,7 @@ class StdQuotes(BaseQuotes):
         :return:
         """
 
-        if market not in [0, 1]:
+        if market not in [0, 1, 2]:
             raise MootdxValidationException('市场代码错误, 目前只支持沪深市场')
 
         counts = self.stock_count(market=market)
@@ -241,7 +241,7 @@ class StdQuotes(BaseQuotes):
     def stock_all(self):
         stocks = None
 
-        for m in [0, 1]:
+        for m in [0, 1, 2]:
             stocks = pandas.concat([stocks, self.stocks(m)], ignore_index=True)
 
         return stocks
@@ -287,14 +287,14 @@ class StdQuotes(BaseQuotes):
 
         market = get_stock_market(symbol)
 
-        if market not in [0, 1]:
+        if market not in [0, 1, 2]:
             raise MootdxValidationException('市场代码错误, 目前只支持沪深市场')
 
         result = self.client.get_history_minute_time_data(market=market, code=symbol, date=date)
 
         return to_data(result, symbol=symbol, client=self, **kwargs)
 
-    def transaction(self, symbol='', start=0, offset=800, **kwargs):
+    def transaction(self, symbol='', start=0, offset=800, market=None, **kwargs):
         """
         查询分笔成交
 
@@ -304,13 +304,16 @@ class StdQuotes(BaseQuotes):
         :return: pd.dataFrame or None
         """
 
-        market = get_stock_market(symbol)
+        if market is None:
+            market = get_stock_market(symbol, string=False)
+        else:
+            market = self._get_std_market(market)
 
         result = self.client.get_transaction_data(int(market), symbol, start, offset)
 
         return to_data(result, symbol=symbol, client=self, **kwargs)
 
-    def transactions(self, symbol='', start=0, offset=800, date='20170209', **kwargs):
+    def transactions(self, symbol='', start=0, offset=800, date='20170209', market=None, **kwargs):
         """
         查询历史分笔成交
 
@@ -321,10 +324,13 @@ class StdQuotes(BaseQuotes):
         :return: pd.dataFrame or None
         """
 
-        market = get_stock_market(symbol, string=False)
+        if market is None:
+            market = get_stock_market(symbol, string=False)
+        else:
+            market = self._get_std_market(market)
 
-        if market not in [0, 1]:
-            raise MootdxValidationException('市场代码错误, 目前只支持沪深市场')
+        if market not in [0, 1, 2]:
+            raise MootdxValidationException('市场代码错误, 目前只支持沪深京市场')
 
         result = self.client.get_history_transaction_data(market, symbol, start, offset, int(date))
         return to_data(result, symbol=symbol, client=self, **kwargs)
@@ -339,7 +345,7 @@ class StdQuotes(BaseQuotes):
 
         market = int(get_stock_market(symbol))
 
-        if market not in [0, 1]:
+        if market not in [0, 1, 2]:
             raise MootdxValidationException('市场代码错误, 目前只支持沪深市场')
 
         result = self.client.get_company_info_category(market, symbol)
@@ -358,7 +364,7 @@ class StdQuotes(BaseQuotes):
         result = {}
         market = int(get_stock_market(symbol, string=False))
 
-        if market not in [0, 1]:
+        if market not in [0, 1, 2]:
             raise MootdxValidationException('市场代码错误, 目前只支持沪深市场')
 
         category = self.client.get_company_info_category(market, symbol)
@@ -498,6 +504,10 @@ class StdQuotes(BaseQuotes):
 
         result = self.client.get_and_parse_block_info(tofile)
         return to_data(result, **kwargs)
+
+    def _get_std_market(self, market):
+        market = {'sh': MARKET_SH, 'sz': MARKET_SZ, 'bj': MARKET_BJ}[market.lower()]
+        return market
 
 
 class ExtQuotes(BaseQuotes):
